@@ -1,436 +1,101 @@
-# Rust Test Ecosystem Reference
+# Rust behavior tests
 
-## Cargo.toml — Required Dev Dependencies
+Use the crate's manifest, feature set, public exports and existing fixtures. The examples assume a stock library exposing `remaining(available: u16, requested: u16) -> Result<u16, ReserveError>`. Adapt them to the real API; don't add a test-only implementation. Use ordinary `#[test]` cases unless an existing helper or dependency buys something specific.
 
-```toml
-[dev-dependencies]
-proptest = "1"
-rstest = "0.26.1"        # parametric / table-driven unit tests
-insta = { version = "1", features = ["ron", "json"] }
-mockall = "0.13"         # use sparingly — prefer fakes
-criterion = { version = "0.5", features = ["html_reports"] }
+## Pin the decision that could be wrong
 
-[target.'cfg(fuzzing)'.dependencies]
-# cargo-fuzz handles this automatically
-
-# For Kani: install separately
-# cargo install --locked kani-verifier && cargo kani setup
-```
-
-## rstest — Parametric / Table-Driven Unit Tests
-
-`rstest` eliminates boilerplate when testing many similar cases. Use it aggressively
-for unit tests — it makes writing 20 variants as easy as writing 2.
+A `#[cfg(test)]` module beside a pure rule is a good place for a small table. Keep the expected values visible, include the row on failure, and make every row assert something. For example, the equality row catches a too-strict bound while the unequal rejection catches swapped error fields.
 
 ```rust
-use rstest::rstest;
+#[cfg(test)]
+mod tests {
+    use super::{remaining, ReserveError};
 
-// Table-driven happy path
-#[rstest]
-#[case(1, 1, 2)]
-#[case(0, 0, 0)]
-#[case(-1, 1, 0)]
-#[case(i32::MAX - 1, 1, i32::MAX)]
-#[case(i32::MIN, 0, i32::MIN)]
-fn add_returns_correct_sum(#[case] a: i32, #[case] b: i32, #[case] expected: i32) {
-    assert_eq!(add(a, b), expected);
-}
+    #[test]
+    fn remaining_accepts_positive_orders_up_to_available_stock() {
+        for (available, requested, expected) in [(7, 2, 5), (3, 3, 0), (u16::MAX, 1, 65534)] {
+            assert_eq!(
+                remaining(available, requested),
+                Ok(expected),
+                "available={available}, requested={requested}"
+            );
+        }
+    }
 
-// Table-driven error cases
-#[rstest]
-#[case("", Error::EmptyInput)]
-#[case(" ", Error::BlankInput)]
-#[case("a".repeat(256), Error::TooLong { max: 255, got: 256 })]
-fn validate_name_rejects_invalid_input(#[case] input: String, #[case] err: ValidationError) {
-    assert_eq!(validate_name(&input), Err(err));
-}
+    #[test]
+    fn remaining_rejects_zero_quantity() {
+        assert_eq!(remaining(3, 0), Err(ReserveError::ZeroQuantity));
+    }
 
-// Fixture injection
-#[fixture]
-fn valid_config() -> Config {
-    Config { timeout_ms: 1000, max_retries: 3, ..Default::default() }
-}
-
-#[rstest]
-fn processor_handles_request_with_default_config(valid_config: Config) {
-    let result = Processor::new(valid_config).process(&test_request());
-    assert_eq!(result, Ok(ProcessResult::Success));
-}
-
-// Nested combinations (cartesian product)
-#[rstest]
-fn matrix_operations_work_for_all_input_sizes(
-    #[values(1, 10, 100, 1000)] rows: usize,
-    #[values(1, 10, 100)] cols: usize,
-) {
-    let matrix = Matrix::zeros(rows, cols);
-    assert_eq!(matrix.element_count(), rows * cols);
+    #[test]
+    fn remaining_reports_both_counts_when_stock_is_insufficient() {
+        let error = ReserveError::Insufficient { available: 3, requested: 4 };
+        assert_eq!(remaining(3, 4), Err(error));
+    }
 }
 ```
 
-Key `rstest` features:
-- `#[case(...)]` — named test cases, each runs as a separate test
-- `#[fixture]` — reusable test setup functions
-- `#[values(...)]` — generates cartesian product of all value combinations
-- Each case gets its own test name in nextest output for clear failure identification
+If the error type lacks `PartialEq`, match its variant and compare contractual fields. Make unexpected variants and success fail explicitly. Don't use `if let` with no failing alternative. With `rstest`, named `#[case::at_limit(...)]` rows give separate runner names; reserve `#[values(...)]` products for genuinely interacting dimensions.
 
----
+## Test an effect where a caller can see it
 
-## nextest + tdd-guard-rust
+Put black-box cases in the package's `tests/` targets. Import the public crate, not source files by path. Reuse a builder for incidental setup; keep the decisive state and assertions in the case.
 
-The project's TDD gate. ALWAYS pipe through it:
-```bash
-cargo nextest run 2>&1 | tdd-guard-rust --project-root . --passthrough
-cargo nextest run --test integration_* 2>&1 | tdd-guard-rust --project-root . --passthrough
-```
+- For a durable reservation, seed 7, reserve 2, assert the returned 5, close the writer and reopen the same isolated store. Assert a fresh read of 5. Checking only the return value misses a lost write.
+- For a failed multi-record operation, compare both records with their known starting values and check for unwanted emitted events after processing reaches a defined completion point. An immediately empty queue isn't evidence that no event will arrive.
+- For an external delivery boundary, a local recording sink can expose destination, payload and multiplicity. Assert the promised delivery request, not a private call order. Don't claim the remote recipient received it.
 
-Run specific tests:
-```bash
-cargo nextest run test_name
-cargo nextest run --test-threads 4
-```
+Use [the CLI example](bdd.md) when argument parsing, process exit and persisted effects are part of the promise.
 
-## proptest — Property-Based Testing
+## Generate states, not copies of the algorithm
+
+When `proptest` is available, generate valid and invalid classes deliberately. Bound collection sizes and compose dependent inputs rather than discarding most samples. Widen the oracle's arithmetic so overflow in the implementation cannot also corrupt the expectation.
 
 ```rust
 use proptest::prelude::*;
 
-// Simple strategy
 proptest! {
     #[test]
-    fn addition_is_commutative(a: i32, b: i32) {
-        prop_assert_eq!(add(a, b), add(b, a));
+    fn accepted_orders_conserve_stock(
+        (available, requested) in (1u16..=u16::MAX)
+            .prop_flat_map(|n| (Just(n), 1u16..=n))
+    ) {
+        let left = remaining(available, requested)
+            .expect("a positive order within stock must succeed");
+        prop_assert_eq!(u32::from(left) + u32::from(requested), u32::from(available));
     }
-}
 
-// Custom strategy with constraints
-proptest! {
     #[test]
-    fn bounded_input(x in 1i32..=100) {
-        let result = process(x);
-        prop_assert!(result > 0);
-    }
-}
-
-// Composing strategies
-fn arb_valid_id() -> impl Strategy<Value = NodeId> {
-    "[a-z][a-z0-9_]{0,31}".prop_map(|s| NodeId::new(&s).unwrap())
-}
-
-fn arb_document() -> impl Strategy<Value = Document> {
-    (arb_valid_id(), prop::collection::vec(arb_valid_id(), 0..10))
-        .prop_map(|(id, children)| Document { id, children })
-}
-
-proptest! {
-    #[test]
-    fn document_roundtrip(doc in arb_document()) {
-        let serialized = doc.serialize();
-        let recovered = Document::deserialize(&serialized).unwrap();
-        prop_assert_eq!(doc, recovered);
+    fn excess_orders_preserve_the_requested_and_available_counts(
+        (available, requested) in (0u16..u16::MAX)
+            .prop_flat_map(|n| (Just(n), (n + 1)..=u16::MAX))
+    ) {
+        let error = ReserveError::Insufficient { available, requested };
+        prop_assert_eq!(remaining(available, requested), Err(error));
     }
 }
 ```
 
-Set case count via env:
-```bash
-PROPTEST_CASES=100000 cargo nextest run
+Here the invalid strategy excludes `u16::MAX` as starting stock before adding 1. Keep named boundary tests even when random generation can reach them. Preserve minimized failures and replay seeds using repository conventions. For codecs, pair a round trip with independently specified bytes; for sorting, check ordering **and** preservation of duplicates, not merely length.
+
+## Select a check that can falsify the claim
+
+Example selectors for a package named `stock`. Choose the relevant one, not the whole list. Use the runner and flags the project actually supports.
+
+```sh
+cargo test -p stock --lib tests::remaining_rejects_zero_quantity -- --exact
+cargo test -p stock --test reservations
+cargo nextest run -p stock -E 'test(accepted_orders_conserve_stock)'
 ```
 
-Regression file: `proptest-regressions/` — commit these, they replay known failures.
+`--exact` needs the full module path. If the filter matches nothing, list tests on that target (`cargo test -p stock --lib -- --list`) and correct the selector. Check that the case isn't disabled by a feature or ignored. Preserve runner exit status and failure details; don't report a successful build as an executed test.
 
-## cargo-fuzz — Fuzzing
+## Optional evidence, not prerequisites
 
-Setup (one-time):
-```bash
-# Install cargo-fuzz (requires nightly toolchain)
-cargo install cargo-fuzz
-rustup toolchain install nightly  # fuzz requires nightly
-cargo fuzz init
-cargo fuzz add parse_input  # creates fuzz/fuzz_targets/parse_input.rs
-```
+- **Snapshots (`insta`):** use for intentionally stable structured output. Mask only incidental nondeterminism, inspect the diff against the contract, and never bulk-accept unrelated changes.
+- **Mutation and coverage:** a hit line need not have an effective assertion. For a missed `cargo-mutants` change, identify a reachable difference and add a discriminating case. Separate equivalent changes, compile failures and timeouts from actual catches. Scope `cargo-llvm-cov` reports to the measured target.
+- **Local parser fuzzing:** seed a bounded target with valid, truncated, oversized and malformed examples. Check promised consumption, rejection or canonicalization as well as panic freedom. Reduce failures to deterministic public-API tests.
+- **Kani:** for a critical bounded rule, specify the real function, symbolic inputs, preconditions and property. For stock, constrain a positive order to available units and assert success and conservation in widened arithmetic. Check rejected inputs separately; never assume away the branch at issue. Record bounds and limitations separately from behavior evidence.
+- **Performance (`criterion`):** only for a requested performance claim. Use a representative bounded fixture, keep unrelated setup outside the timed loop, consume outputs and compare like-for-like baselines. Timing is not a correctness oracle.
 
-Fuzz target template:
-```rust
-// fuzz/fuzz_targets/parse_input.rs
-#![no_main]
-use libfuzzer_sys::fuzz_target;
-use my_crate::Parser;
-
-fuzz_target!(|data: &[u8]| {
-    // Rule: must not panic, must not UB, must not OOM on any input
-    let _ = Parser::parse(data);
-});
-```
-
-Structured fuzzing with `arbitrary`:
-```rust
-use arbitrary::{Arbitrary, Unstructured};
-
-fuzz_target!(|data: &[u8]| {
-    let mut u = Unstructured::new(data);
-    if let Ok(input) = MyStruct::arbitrary(&mut u) {
-        let _ = process_structured_input(input);
-    }
-});
-```
-
-Run the fuzzer:
-```bash
-cargo fuzz run parse_input          # run until crash
-cargo fuzz run parse_input -- -max_total_time=60  # 60 second run
-cargo fuzz corpus parse_input       # show corpus stats
-```
-
-Add seeds to `fuzz/corpus/parse_input/` directory.
-
-## Kani — Formal Model Checking
-
-Install:
-```bash
-cargo install --locked kani-verifier
-cargo kani setup
-```
-
-Write harnesses in `#[cfg(kani)]` modules:
-```rust
-#[cfg(kani)]
-mod kani_proofs {
-    use super::*;
-
-    #[kani::proof]
-    fn verify_no_overflow_in_increment() {
-        let x: u32 = kani::any();
-        kani::assume(x < u32::MAX);
-        let result = safe_increment(x);
-        assert!(result == x + 1);
-    }
-
-    #[kani::proof]
-    fn verify_state_machine_transitions_are_exhaustive() {
-        let state: State = kani::any();
-        let event: Event = kani::any();
-        // This should compile — all match arms must be handled
-        let _ = state.transition(event);
-    }
-
-    #[kani::proof]
-    fn verify_index_always_in_bounds() {
-        let len: usize = kani::any();
-        kani::assume(len > 0 && len <= 100);
-        let idx: usize = kani::any();
-        kani::assume(idx < len);
-        // The function must not panic for any valid (len, idx) pair
-        let vec: Vec<i32> = vec![0; len];
-        let _ = safe_get(&vec, idx);
-    }
-}
-```
-
-Run:
-```bash
-cargo kani                         # prove all harnesses
-cargo kani --harness verify_no_overflow_in_increment  # single harness
-```
-
-## cargo-mutants — Mutation Testing
-
-Install:
-```bash
-cargo install cargo-mutants
-```
-
-Run:
-```bash
-cargo mutants --timeout 30         # 30s per mutant
-cargo mutants --jobs 4             # parallel
-cargo mutants -- --test-threads 2  # limit nextest threads
-```
-
-Output: `mutants.out/outcomes.json` — lists survived mutants.
-
-Interpret results:
-- **caught**: test suite killed this mutant ✓
-- **missed**: test suite FAILED to kill this → gap in coverage ✗
-- **timeout**: test took too long (likely infinite loop mutant)
-- **unviable**: mutant didn't compile (often expected)
-
-For each **missed** mutant, identify the behavior and add a test that kills it.
-
-Typical target: ≥90% catch rate. Below 80% is a serious coverage gap.
-
-## insta — Snapshot Testing
-
-```rust
-use insta::assert_snapshot;
-
-#[test]
-fn error_message_is_human_readable() {
-    let err = ParseError::UnexpectedToken { found: "}", expected: "expression" };
-    assert_snapshot!(err.to_string());
-}
-
-#[test]
-fn complex_ast_serializes_correctly() {
-    let ast = build_test_ast();
-    insta::assert_json_snapshot!(ast);
-    insta::assert_ron_snapshot!(ast);
-}
-```
-
-Review and accept new snapshots:
-```bash
-cargo insta review      # interactive review
-cargo insta accept      # accept all pending
-```
-
-Snapshots live in `src/snapshots/` or `tests/snapshots/`. Commit them.
-
-## criterion — Benchmarking
-
-```rust
-// benches/my_bench.rs
-use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
-
-fn bench_parse(c: &mut Criterion) {
-    let small_input = b"small";
-    let large_input = vec![b'x'; 10_000];
-
-    let mut group = c.benchmark_group("parse");
-    group.bench_with_input(BenchmarkId::new("small", ""), small_input, |b, i| {
-        b.iter(|| parse(black_box(i)))
-    });
-    group.bench_with_input(BenchmarkId::new("large", ""), &large_input, |b, i| {
-        b.iter(|| parse(black_box(i)))
-    });
-    group.finish();
-}
-
-criterion_group!(benches, bench_parse);
-criterion_main!(benches);
-```
-
-```toml
-[[bench]]
-name = "my_bench"
-harness = false
-```
-
-Run: `cargo bench`
-
-## cargo-llvm-cov — Coverage
-
-```bash
-cargo install cargo-llvm-cov
-cargo llvm-cov --all-features --workspace
-cargo llvm-cov --html --output-dir coverage/  # HTML report
-cargo llvm-cov --lcov --output-path lcov.info  # for CI
-```
-
-Note: High coverage ≠ effective tests. 70% with exact assertions > 100% with `is_ok()`.
-The mutation kill rate is a better proxy for assertion strength than line coverage.
-
-## mockall — Mocking (Use Sparingly)
-
-Only mock external I/O side effects. Never mock your own domain logic.
-
-```rust
-use mockall::automock;
-
-#[automock]
-trait EmailSender {
-    fn send(&self, to: &str, body: &str) -> Result<(), SendError>;
-}
-
-#[test]
-fn notification_sends_email_on_completion() {
-    let mut mock = MockEmailSender::new();
-    mock.expect_send()
-        .with(mockall::predicate::eq("user@example.com"), mockall::predicate::any())
-        .times(1)
-        .returning(|_, _| Ok(()));
-
-    let notifier = Notifier::new(mock);
-    notifier.on_completion("user@example.com", "Job done").unwrap();
-    // mock verifies on drop
-}
-```
-
-**Prefer fakes over mocks:**
-```rust
-// Better: a fake that actually works
-struct FakeEmailSender {
-    sent: RefCell<Vec<(String, String)>>,
-}
-
-impl EmailSender for FakeEmailSender {
-    fn send(&self, to: &str, body: &str) -> Result<(), SendError> {
-        self.sent.borrow_mut().push((to.to_string(), body.to_string()));
-        Ok(())
-    }
-}
-
-#[test]
-fn notification_sends_email_on_completion() {
-    let sender = FakeEmailSender { sent: RefCell::new(vec![]) };
-    let notifier = Notifier::new(&sender);
-    notifier.on_completion("user@example.com", "Job done").unwrap();
-    assert_eq!(sender.sent.borrow().len(), 1);
-    assert_eq!(sender.sent.borrow()[0].0, "user@example.com");
-}
-```
-
-## Test Helpers and Builders
-
-Use the Builder pattern for complex test data. DAMP principle: each test should be
-self-contained, but helper functions reduce boilerplate without hiding intent.
-
-```rust
-// Good: Builder that makes test intent clear
-fn a_document() -> DocumentBuilder {
-    DocumentBuilder::new()
-}
-
-struct DocumentBuilder { /* ... */ }
-impl DocumentBuilder {
-    fn with_title(mut self, title: &str) -> Self { /* ... */ self }
-    fn with_n_children(mut self, n: usize) -> Self { /* ... */ self }
-    fn build(self) -> Document { /* ... */ }
-}
-
-#[test]
-fn document_rejects_empty_title() {
-    let doc = a_document().with_title("").build();
-    // title validation happens at creation, not assertion
-    assert!(doc.is_err());
-}
-```
-
-## Running the Full Test Stack
-
-```bash
-# 1. Source lint + test compile
-cargo clippy --workspace --all-features -- -D warnings
-cargo test --all-features --no-run
-
-# 2. Unit + integration tests
-cargo nextest run 2>&1 | tdd-guard-rust --project-root . --passthrough
-
-# 3. Proptest (extended)
-PROPTEST_CASES=10000 cargo nextest run 2>&1 | grep proptest
-
-# 4. Snapshot review (if any new snapshots)
-cargo insta review
-
-# 5. Mutation testing
-cargo mutants --timeout 30 --jobs 4 2>&1 | tail -20
-
-# 6. Coverage report
-cargo llvm-cov --all-features --workspace 2>&1 | grep -E "TOTAL|^src"
-
-# 7. Kani verification (for critical harnesses)
-cargo kani 2>&1
-
-# 8. Moon CI gate
-moon run :ci-source
-```
+For expensive work require explicit scope, a narrow target, wall-clock and memory limits, and bounded parallelism. A per-case timeout alone does not bound an entire campaign. If tooling, permissions or limits are unavailable, report that limitation rather than launching a broad run.

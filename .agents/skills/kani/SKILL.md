@@ -1,6 +1,6 @@
 ---
 name: kani
-description: "Kani bounded model checking skill for Rust. Use when writing, reviewing, repairing, or running Kani proof harnesses, `cargo kani`, `#[kani::proof]`, `kani::any`, `kani::assume`, `kani::cover`, `#[kani::unwind]`, `#[kani::should_panic]`, function contracts, stubs, bounded panic-freedom, arithmetic/index/state-transition verification, unsafe-code harnesses, or Kani counterexample triage."
+description: "Write, review or run Kani Rust proofs: cargo kani, harnesses, contracts, stubs, unwind limits, counterexamples and bounded panic, arithmetic or state checks."
 allowed-tools:
   - Read
   - Write

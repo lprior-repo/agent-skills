@@ -1,6 +1,6 @@
 ---
 name: tla-plus
-description: "TLA+ and TLC model-checking skill for temporal specs, PlusCal models, .tla/.cfg files, invariants, liveness/fairness properties, deadlock checks, counterexample traces, and optional Apalache checks. Use for TLA+, TLC, PlusCal, temporal properties, state machines, protocols, schedulers, queues, retries, leases, replay/recovery ordering, and distributed or concurrent workflows. Do not use as Rust implementation proof."
+description: "Model temporal protocols, state machines, concurrency and recovery with TLA+, PlusCal, TLC or Apalache. Check safety, liveness and traces; not Rust implementation proof."
 allowed-tools:
   - Read
   - Write

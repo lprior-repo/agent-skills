@@ -7,8 +7,8 @@ Diagnose the observed failure, not a hypothetical broader problem. A user-report
 Observed 2026-11-12; recheck only the part relevant to a later task:
 
 - `omp --version`: `omp/18.19.0`.
-- Resolved executable: `/home/lewis/.local/share/mise/installs/oh-my-pi/18.19.0/omp`; the selected command comes through the mise `latest` path. This is an installed binary, not evidence that any guessed source checkout is current.
-- This skill: `~/.omp/agent/managed-skills/oh-my-pi/`. It belongs to the default native agent directory; a named profile can have a different managed-skill root.
+- Resolve the actual executable using `command -v omp` if version selection is unclear. An installed binary is not evidence that a source checkout is current.
+- Use the skill's resolved location. A shared installation and a named profile can use different roots.
 - Live tool contract: persistent Bash, Python/Bun eval, hashline edit, async tasks, managed-skill authoring, and on-demand device dispatch are available here. Optional APIs in older tutorials may differ.
 - The session reports Chrome relay enabled: a `browser.open` with no explicit app can operate the user's signed-in Chrome. Do not assume a fresh browser.
 - Mnemopi memory tools and recalled memories are present in this session. The actual settings files, credentials, provider health, and model-server state were **not** inspected to author this skill. Approved per-call model identities must come from each run's live tool policy, not a frozen copy here.

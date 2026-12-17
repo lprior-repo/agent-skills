@@ -1,34 +1,17 @@
-# `bd` Workflow: The Autonomous Execution Doctrine
+# Tracker handoff checklist
 
-## 1. Synchronize (The Handshake)
-Before any action, ensure your internal context matches the project's external memory.
-- `bd sync`: Pulls latest issues from `issues.jsonl` into SQLite.
-- `bd doctor`: Verifies integrity. If issues are found, use `--fix`.
+Use the checkout's approved `bd` executable. In an embedded repository, the coordinator alone runs these steps, sequentially. A remote name is not proof of its destination.
 
-## 2. Triage (The Strategic Choice)
-Identify the "Execution Frontier" using the dependency graph.
-- `bd ready --json`: Fetches all tasks with ZERO open blockers.
-- `bv --robot-insights`: Use for complex prioritization:
-    - **Foundational Work**: High PageRank (unblocks the future).
-    - **Risk Reduction**: High Betweenness Centrality (bridges silos).
-    - **Value Delivery**: High Hub scores (Epics aggregating value).
+| Stage | Action | Stop condition |
+| --- | --- | --- |
+| Identify | `bd where`, `bd status`, `bd dolt remote list` privately | Wrong store, incompatible schema, unverified remote or lock owner |
+| Synchronize | For authorized shared work, inspect outstanding changes before `bd dolt pull` from the approved default | Divergence, ambiguous target or unprotected local work |
+| Choose | `bd ready --json` then `bd show "$id" --json` | Missing requirement, hard blocker, existing owner or wrong lane |
+| Claim | `bd update "$id" --claim`, then `bd show "$id" --json` | Unexpected owner or status; never override a claim |
+| Record | Add sanitized outcome and evidence references; link discovered work | Private data, unknown write outcome or duplicate ID |
+| Finish | `bd close "$id" --reason "$summary"` only after verification; re-read | Failed check, incomplete acceptance, unapproved scope change |
+| Sync | For approved tracker changes, `bd dolt push` to the confirmed default or use the repository's explicit remote procedure | Public release not approved, non-fast-forward, failed sync or missing destination |
 
-## 3. Claim & Execute
-Lock the task to prevent coordination conflicts in a swarm.
-- `bd update <ID> --status in_progress --assignee self`
-- `bd show <ID> --json`: Read description, parent epics, and comments.
+For ambiguous writes, inspect affected IDs and the target history before any retry. Preserve both sides of conflicts; never infer that closure wins over another person's edit. Do not run an automatic repair, force-push, switch remotes or use source Git as a substitute for database sync.
 
-## 4. Organic Discovery (Genealogy)
-If you find a bug or missing requirement during execution, do NOT hold it in your context window.
-- `bd create "Title" --deps discovered-from:<Current-ID>`
-- `bd dep add <New-ID> <Current-ID>`: If it blocks you.
-
-## 5. Finalize (The Landing)
-- `bd update <ID> --status closed`: Mark as done.
-- `git commit -m "Fix logic (ref bd-a1b2)"`: Reference the ID.
-- `bd sync && git push`: Non-negotiable. The session is not complete until this succeeds.
-
-### Conflict Resolution (3-Way Merge)
-- **Deletions Win**: If one agent modifies and another closes, the task is closed.
-- **Union of Additions**: Both new tasks are kept.
-- **Protocol**: `git pull --rebase` -> `bd sync` -> `git push`.
+Handoff: `ID | owner/status | acceptance evidence | outstanding dependency | tracker destination and sync result | source revision | deployment state`. A completed code bead can truthfully say “not deployed.”

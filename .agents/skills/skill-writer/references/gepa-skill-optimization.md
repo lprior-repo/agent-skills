@@ -174,7 +174,7 @@ For a new skill, compare against no skill or the host's default behavior.
 
 For an existing skill, snapshot the original `SKILL.md` and compare against that snapshot.
 
-For a Rust coding harness, compare against the current `holzman-rust`, `functional-rust`, `go-skill`, and review pipeline before claiming improvement.
+For a Rust coding harness, compare against the current Rust engineering baseline, including its functional design rules and applicable reviews, before claiming improvement.
 
 ## Local Artifact Layout
 

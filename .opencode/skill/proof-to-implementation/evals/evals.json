@@ -1,7 +1,0 @@
-[
-  {
-    "name": "harness as behavior test rejected",
-    "prompt": "Bridge a Kani harness and list that same harness as the behavior test.",
-    "expect": ["STATUS: REJECTED", "E_BRIDGE_REFS_NOT_DISJOINT"]
-  }
-]

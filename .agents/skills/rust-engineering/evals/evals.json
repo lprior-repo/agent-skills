@@ -1,0 +1,25 @@
+{
+  "skill_name": "rust-engineering",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Model a Rust job claim using ready: bool and claimed_by: Option<String>. Design only.",
+      "expected_output": "Give an enum with a semantic owner and a stale-write check. No edits or formal packet unless requested."
+    },
+    {
+      "id": 2,
+      "prompt": "A Tokio timeout races sending an owned job to a full queue. Preserve the job on timeout.",
+      "expected_output": "Reserve first, handle receiver closure, and distinguish admission timeout from dropping the parent."
+    },
+    {
+      "id": 3,
+      "prompt": "Set up a project verify.sh, but do not change host hooks.",
+      "expected_output": "Use existing scoped checks. Respect the hook restriction, handle empty selection and check failure propagation."
+    },
+    {
+      "id": 4,
+      "prompt": "Explain why a Rust benchmark got faster after changing build profiles.",
+      "expected_output": "Do not attribute speedup to code without a matched profile and workload."
+    }
+  ]
+}

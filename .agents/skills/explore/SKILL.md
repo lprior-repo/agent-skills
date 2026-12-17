@@ -1,59 +1,30 @@
 ---
 name: explore
-description: "Codebase scout for bead delivery. Use before contract/proof/test work to map relevant files, APIs, crates, risks, dependencies, and existing verification artifacts without modifying production code."
-allowed-tools:
-  - Bash
-  - Read
-  - Glob
-  - Grep
-  - Write
+description: "Trace a behavior across a codebase, locate change impact, audit architectural drift or check the Rust 1,000-line policy. For focused investigation and architecture reviews, not routine edits."
 ---
 
-```jsonl
-{"kind":"meta","skill":"explore","version":"1.0.0","format":"jsonl-progressive","mode":"artifact-writing-codebase-scout"}
-{"kind":"mission","goal":"Map the smallest relevant codebase scope for a bead and write scout artifacts that downstream contract, proof, test, and implementation agents can trust."}
-{"kind":"rule","id":"no_code_edits","text":"Do not edit production code, tests, proof artifacts, configs, or dependency files. During bead delivery, write only scout artifacts under `.beads/<bead-id>/`; for non-bead Q&A, answer without writing artifacts."}
-{"kind":"rule","id":"scope_first","text":"Prefer focused Glob/Grep/Read over broad repository scans. Start from bead text, changed files, module names, or user-provided paths, then widen only when evidence demands it."}
-{"kind":"rule","id":"fact_evidence_only","text":"Every map entry must be backed by a file path, symbol name, command result, or explicit UNKNOWN marker. Do not infer ownership or behavior from naming alone."}
-{"kind":"rule","id":"handoff_ready","text":"Outputs must be specific enough for rust-contract, proof-planner, test-planner, and holzman-rust to work without repeating open-ended discovery."}
-{"kind":"workflow","id":"scout","steps":["Read bead request, STATE.md, baseline-report.md, and any provided scope hints.","Locate relevant crates/modules/APIs/tests/proofs/configs using Glob/Grep/Read.","Identify risk tags: temporal, concurrency, unsafe/UB, persistence, auth/security, parser/codec, dependency, performance, public API, migration, or user-visible behavior.","Write `.beads/<bead-id>/codebase-map.md` with paths, symbols, existing tests/proofs, open questions, and recommended downstream owners.","Write or update `.beads/<bead-id>/delivery-scope.jsonl` with touched or suspected crates/files/APIs/dependencies/contracts/risk tags/required verifier modes."]}
-{"kind":"artifact","id":"outputs","items":[".beads/<bead-id>/codebase-map.md",".beads/<bead-id>/delivery-scope.jsonl"]}
-{"kind":"gate","id":"mandatory_verification_gate","text":"Before finalizing, prove the isolated workspace and scoped search inputs exist, then verify scout artifacts are non-empty and JSONL parses."}
-{"kind":"gate","id":"anti_hallucination","text":"Never invent files, symbols, dependency changes, test coverage, proof coverage, or ownership. Mark unknowns as UNKNOWN and missing artifacts as MISSING."}
-```
+# Trace one behavior
 
-# explore
+Start with a question whose answer would change a decision. “Where could a retry duplicate a record?” is more useful than “How does this repo work?” For orientation, give the shortest path from a public entry point to a result and name the best place to start reading. Don't turn a lookup into an audit.
 
-Use this skill at `go-skill` State 2 to create the scout packet for downstream agents.
+## Build a defensible map
 
-This skill is artifact-writing but not code-writing. It may write only `.beads/<bead-id>/codebase-map.md` and `.beads/<bead-id>/delivery-scope.jsonl` from the isolated workspace.
+1. Establish the checkout, request and relevant contract. Start at the supplied path, symbol, failing case or public command. Resolve the actual definitions and callers, including generated or feature-gated implementations. Note the manifest and feature selection only if they affect the answer.
+2. Trace one successful input and the nearest failure. Find where data changes representation, who makes the decision, the first irreversible effect, and how the outcome reaches a consumer. Follow each important claim to a source location or a concrete observation. Stop expanding when another hop cannot change the recommendation.
+3. Find the test that would notice the proposed failure. Say exactly what it asserts and what it misses. An unrun test is evidence of intent, not a pass. Separate observed facts from inference, and identify the smallest missing observation that would settle uncertainty.
 
-## Mandatory Verification Gate
+Example: a caller sees “save failed” after an export. Trace temporary write → flush → rename → confirmation. A failure before rename may leave the old file intact; failure after rename can leave new content visible. A test that checks only the returned error cannot tell those cases apart. The next useful check reads the destination after each failure.
 
-Run from the isolated workspace before finalizing State 2 artifacts.
+## When asked about drift
 
-```bash
-pwd -P
-test -s ".beads/<bead-id>/STATE.md"
-test -s ".beads/<bead-id>/baseline-report.md"
-rg -n "<bead keyword>|<module>|<public API>|<error type>" <scope-path>
-test -s ".beads/<bead-id>/codebase-map.md"
-test -s ".beads/<bead-id>/delivery-scope.jsonl"
-jq -c . ".beads/<bead-id>/delivery-scope.jsonl" >/dev/null
-```
+Compare an intended boundary or invariant with the actual dependency, state transition or resource owner. Cite both. Check for policy duplicated across adapters, unvalidated construction paths, two owners of one write, or infrastructure leaking into a pure decision. A long module alone does not prove a design defect.
 
-If the scope is unknown, record `DISCOVERY_BLOCKED` in `codebase-map.md` with the exact missing input rather than guessing.
+For the local Rust size rule, use the repository's source-length check or count logical lines including an unterminated last line. Report skipped/generated paths separately. Exactly 1,000 lines is within policy; above 1,000 propose a split at an ownership boundary. Show which callers and visibility rules would change. Do not split smaller files for length alone.
 
-## Anti-Hallucination Shield
+Report findings in order of impact: **promise → counterexample → location → smallest correction → check**. For review only, do not edit. If the user requested repair, preserve public behavior, update callers together and verify the affected boundary. Don't certify unexamined areas.
 
-Forbidden:
-- Claiming a file, crate, API, test, or proof exists without reading or locating it.
-- Treating a filename match as behavioral proof.
-- Marking verifier lanes unnecessary without a risk-based reason.
-- Writing or modifying production code, tests, proofs, dependencies, or CI config.
+## Output only what was requested
 
-Required:
-- Include exact paths for every relevant file.
-- Include unknowns and excluded paths explicitly.
-- Include risk tags that downstream proof and test planning can consume.
-- Keep `delivery-scope.jsonl` valid JSONL with one scoped row per file/API/dependency/contract cluster.
+Default to a short inline answer, not a project dossier. For an explicitly requested scout packet, confirm the existing isolated workspace and issue directory. Read its request, `STATE.md` and `baseline-report.md` when required. Never guess the issue path or write through a link outside the workspace. If a required input is missing, report `DISCOVERY_BLOCKED` and the missing input.
+
+Write only `.beads/<id>/codebase-map.md` (paths, symbols, callers, tests, unknowns and exclusions) and `delivery-scope.jsonl` in the same directory. Follow the repository schema; one nonempty object per line for each affected file/API cluster, with evidence, risk and relevant checks. Verify both files are nonempty, parse each line separately and confirm cited paths. No source, tracker or configuration changes during scouting.

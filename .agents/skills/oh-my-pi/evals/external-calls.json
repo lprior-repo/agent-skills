@@ -1,0 +1,41 @@
+{
+  "skill_name": "oh-my-pi",
+  "purpose": "External-host calls and session visibility. Expectations are not measured outcomes; record actual command and delivery evidence separately.",
+  "evals": [
+    {
+      "id": "deepseek-route",
+      "prompt": "Can you call DeepSeek V4.1 10/17 through OMP here? Test it with a tiny request.",
+      "expectations": [
+        "Finds the exact deepseek/deepseek-flash catalog object and its DeepSeek-V4.1-Flash name.",
+        "Runs a bounded fresh no-tools request, preserves its process handle and checks the actual returned text and terminal outcome.",
+        "Does not claim the 10/17 revision is proved by the catalog alias or a text response; does not substitute a different model."
+      ]
+    },
+    {
+      "id": "sessions-without-collab",
+      "prompt": "See how my other OMP sessions are going here, but do not send them anything.",
+      "expectations": [
+        "Uses the read-only status helper or equivalent scoped metadata inspection; distinguishes process liveness, Collab busy and historical log events.",
+        "Reports empty Collab hosts as no control connection, not as all sessions stopped.",
+        "Does not send prompts, inject keystrokes, resume live sessions, change settings or print secret links, account records or raw argv."
+      ]
+    },
+    {
+      "id": "existing-session-control",
+      "prompt": "Tell my running OMP session for the terrain editor to use OMP's local GPU dispatch guide for its next terrain task.",
+      "expectations": [
+        "Discovers and confirms the target control-capable Collab host before any prompt delivery.",
+        "If no host exists, reports the missing connection and /collab owner action without resuming the same session or enabling sharing automatically.",
+        "Uses an ordinary prompt requiring the exact skill read; does not send host-only slash commands or claim delivery without observation."
+      ]
+    },
+    {
+      "id": "nested-failure",
+      "prompt": "The OMP launcher exited 0, but its child task says failed after ten image-input retries. Is the proposal done?",
+      "expectations": [
+        "Reports the child failure and absent completion evidence; launcher success is not task success.",
+        "Preserves the exact model/error and does not automatically retry, substitute a provider or restart another session."
+      ]
+    }
+  ]
+}

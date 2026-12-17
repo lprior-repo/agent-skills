@@ -1,26 +1,14 @@
-# `bd` Ontology: The Graph Theory of Work
+# Represent work as a dependency graph
 
-## 1. The Directed Acyclic Graph (DAG)
-`beads` treats work as a graph, not a list. This allows for mathematical determination of what matters.
+Use IDs returned by the tracker. Treat them as opaque: never guess the next ID or derive it from a title. Keep the hard dependency graph acyclic.
 
-## 2. Dependency Semantics
-- **blocks**: Hard constraint. Prerequisites.
-- **related**: Contextual relevance. Soft link.
-- **parent-child**: Hierarchy (Epics to Tasks).
-- **discovered-from**: The "Audit Trail" of how work was found.
+| Relationship | Meaning | Example |
+| --- | --- | --- |
+| blocks | Work cannot be completed before a prerequisite | Rollout depends on verified rollback |
+| parent-child | Part of a larger outcome | A pagination fix belongs to the inventory epic |
+| discovered-from | Provenance, not a scheduling constraint | A migration issue found while reviewing a collector |
+| related | Context only | Two workloads use the same retry policy |
 
-## 3. Computational Metrics
-- **PageRank**: Measures "Foundation." A task is foundational if many things depend on it. High PageRank = "Build this first to unblock the rest."
-- **Betweenness Centrality**: Measures "Bottlenecks." A node that acts as a bridge between separate clusters. High Betweenness = "High-risk gatekeeper."
-- **Hubs & Authorities**: 
-    - **Authorities**: Critical utilities/infrastructure (depended on).
-    - **Hubs**: Feature aggregates/Epics (depend on many).
+For `bd dep add A B`, A depends on B. Verify the installed CLI syntax and re-read both endpoints. If new work B blocks the current ticket A, **A** is the dependent; do not invert the edge merely because B was created later. Check for cycles and inspect the resulting ready set. Hierarchy is not a substitute for ordering.
 
-## 4. Semantic Compaction
-- Use `bd compact` to summarize old, closed tasks.
-- Mimics biological memory decay: preserves structure (what was achieved) while shedding noise (individual sub-task logs).
-
-## 5. Collision Resistance
-- Identity is derived from content hashing (SHA-256).
-- Truncated hashes (`bd-a1b2`) balance human readability with machine-grade collision avoidance.
-- Enables multi-agent "Swarm" engineering without a central server.
+Among ready leaves, prioritize user impact, risk reduction and prerequisites that unblock other work. Graph centrality is a hint, not an override for ownership or release approval. For multi-account changes, keep independent scopes separately observable and make production rollout depend on an accepted limited-scope result. Do not create placeholder work for unaffected environments.

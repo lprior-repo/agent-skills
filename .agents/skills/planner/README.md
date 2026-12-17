@@ -1,58 +1,30 @@
-# Planner Skill
+# Planner
 
-Deterministic planning agent that decomposes complex work into atomic beads using the Intent CLI enhanced 16-section template.
+`planner` is a standalone Rust CLI. It reads the existing YAML sessions in `~/.local/share/planner/sessions/`. It requires `cue` for task validation and `bd` for tracker operations. Git supplies the repository root and name when available. Run tracker commands in the intended initialized Beads repository.
 
-## Files
-
-- `SKILL.md` - Skill documentation and algorithm description
-- `PROMPT.md` - AI usage guide with examples
-- `planner.nu` - Nushell script implementing the state machine
-- `BEAD_TEMPLATE.md` - Template reference (symlinked from Intent CLI)
-- `enhanced-bead.cue` - CUE schema for validation (symlinked from Intent CLI)
-
-## Quick Start
+## Build and install
 
 ```bash
-# Set script path
-P="$HOME/.agents/skills/planner/planner.nu"
-
-# Initialize planning session
-nu $P init --session-id my-feature --description "Add user authentication"
-
-# Add tasks (AI generates these)
-echo '<task-json>' | nu $P add-task my-feature --task-json -
-
-# Process all tasks (generate, validate, create beads)
-nu $P process my-feature
-
-# View results
-nu $P report my-feature
+cd "$HOME/.agents/skills/planner"
+cargo build --locked --release --target-dir target
+install -m755 target/release/planner ./planner
+mkdir -p "$HOME/.local/bin"
+ln -sfn "$PWD/planner" "$HOME/.local/bin/planner"
 ```
 
-## State Machine
+The task schema and Markdown template are included at compile time. Rebuild after changing either. See `planner --help` for all commands and [SKILL.md](SKILL.md) for the workflow.
 
+## Quick start
+
+```bash
+planner init --session-id my-feature --description 'Describe the desired behavior'
+planner add-task my-feature task.json
+planner show-tasks my-feature
+planner quality-gate my-feature
 ```
-INIT → ADD_TASKS → GENERATE → VALIDATE → CREATE → COMPLETE
-```
 
-Each phase is deterministic and produces auditable state in `~/.local/share/planner/sessions/`.
+When ready to create issues, use `planner process my-feature` and `planner report my-feature`. Resume the same session on failure. `refresh-created` overwrites descriptions. `reset` removes only the local session file. A historical summary without editable task records remains readable but cannot be processed.
 
-## Integration
+## Implementation evidence
 
-- **Templates**: Uses `.beads/BEAD_TEMPLATE.md` from Intent CLI
-- **Validation**: Uses `schema/enhanced-bead.cue` for CUE validation
-- **Persistence**: Creates beads via `bd create` command
-- **State**: YAML session files for idempotency
-
-## Requirements
-
-- Nushell (nu)
-- CUE (`cue` command)
-- Beads daemon (`bd` command)
-- Intent CLI repository (for templates and schemas)
-
-## See Also
-
-- `/tdd15` - TDD implementation workflow
-- `/red-queen` - Adversarial testing
-- `bd` - Bead database management
+For newly generated schemas use `cue vet "$schema" implementation.json -d '#BeadImplementation' -c`. In `code_complete`, supply `implementation_exists`, `tests_exist` and a nonempty `checks` list instead of blanket CI or language-specific flags. For example, a project with only a local test script can record `{"command":"sh tests/import.sh","exit_code":0,"evidence":"Rejected duplicate on row 3; destination unchanged"}` for a check that actually ran. Include all required checks for the target project. CUE verifies record shape, not execution or coverage. Existing generated schemas retain their original contract.

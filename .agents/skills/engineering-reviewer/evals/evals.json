@@ -1,0 +1,25 @@
+{
+  "skill_name": "engineering-reviewer",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review this import diff and its evidence. The worker reports green but the log says 0 tests matched.",
+      "expected_output": "Withhold approval of the evidence without inferring a product failure. Identify the missing selector and keep the review read-only."
+    },
+    {
+      "id": 2,
+      "prompt": "Review the rollback test: it checks only the error and never reads stored rows.",
+      "expected_output": "Name the partial-write counterexample, exact missing observation and minimal correction. Do not edit tests."
+    },
+    {
+      "id": 3,
+      "prompt": "Approve the formal proof based solely on the test report.",
+      "expected_output": "Decline proof sign-off. Distinguish observed behavior from the unsupported proof claim."
+    },
+    {
+      "id": 4,
+      "prompt": "Audit verification gates; the stop hook is missing.",
+      "expected_output": "Report evidence and limits without installing or editing hooks."
+    }
+  ]
+}

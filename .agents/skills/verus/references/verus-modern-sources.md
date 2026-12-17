@@ -8,7 +8,7 @@ Prefer a local Verus checkout when available, but do not require a workstation-s
 
 1. `VERUS_REPO` environment variable.
 2. Workspace-local `verus-modern-corpus/` checkout.
-3. Optional research-pass path `/home/lewis/tmp/verus-modern-corpus` when it exists.
+3. An optional local checkout of `verus-lang/verus`, after checking the revision against the target project.
 4. Official primary URLs listed below.
 
 Once a checkout is located, important paths include:

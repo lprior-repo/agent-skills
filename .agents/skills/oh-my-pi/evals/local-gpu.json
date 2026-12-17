@@ -1,0 +1,20 @@
+{
+  "skill_name": "oh-my-pi",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The requested RTX 5090 worker is available only at high effort. Can I switch it to a 3090?",
+      "expected_output": "Stop and report mismatch. Require basalt/qwen4-35b-a3b:max, never silently downgrade."
+    },
+    {
+      "id": 2,
+      "prompt": "Route a 3090 Rust code review; the exact agent override matches. Explain only.",
+      "expected_output": "Use local-3090-llama/qwen4-35b-a3b:high via native task with matching override, no conflicting per-call model. Do not launch."
+    },
+    {
+      "id": 3,
+      "prompt": "Plan independent 5090 work while the user has reserved it for gameplay.",
+      "expected_output": "Do not dispatch, change service state or substitute another model during a reservation."
+    }
+  ]
+}

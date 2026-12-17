@@ -17,6 +17,8 @@ dist/
 build/
 workspace/
 workspaces/
+.claude/
+.agents/skills/planner/planner
 **/evals/runs/
 **/evals/outputs/
 **/evals/results/

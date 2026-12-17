@@ -1,0 +1,47 @@
+# BEAD: {bead_id} — {title}
+
+Planner generated: yes
+Planner engine: `planner`
+Type: `{task_type}` | Priority: `P{priority}` | Effort: `{effort}`
+
+Original task description:
+{description}
+
+## Behavior
+
+Always:
+{ears_ubiq}
+
+On an event:
+{ears_event}{ears_state}{ears_optional}
+
+Forbidden behavior and reasons:
+{ears_unwanted}{ears_complex}
+
+## Contract
+
+Preconditions:
+{preconditions}
+
+Postconditions:
+{postconditions}
+
+Invariants:
+{invariants}
+
+## Acceptance cases
+
+Happy paths:
+{happy_tests}
+
+Error paths:
+{error_tests}{edge_tests}{contract_tests}{research_files}{research_patterns}{research_questions}{related_files}{similar}{anti_reads}{known_apis}{forbidden_apis}{no_placeholders}{phase_0}{phase_1}{phase_2}{phase_3}{phase_4}
+
+## Verification and handoff
+
+- Use the repository's applicable verification command. Check the changed behavior and affected callers. For a behavior-preserving edit, prefer the project's scoped static check. Run full CI only when required for this work by the request or repository. Do not assume a particular build system.
+- Record actual results, commands and unresolved blockers. Do not treat a generated plan, an unavailable check or an unrun test as a pass. Keep raw evidence private.
+- Review approval is not publication approval. Treat tracker sync, source code, evidence and deployment as separate decisions.
+- Before any push, verify the exact destination, visibility, outgoing history and content. Require explicit publication approval for that destination and scope. Public mirrors require approval for public release.
+- If approval or destination is missing or ambiguous, do not push. Keep work local and report what is pending. Never publish secrets, private data or raw logs.
+- Only for an approved tracker destination, use `bd dolt push` with the verified remote. Record each publication as verified, withheld with reason, failed or not applicable. Keep the issue open if a required acceptance step is pending.

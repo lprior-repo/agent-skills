@@ -136,7 +136,7 @@ State explosion:
 - Reduce constants, add safe symmetry for safety-only checks, add `VIEW`, improve model structure, or split obligations.
 
 Missing tool:
-- Report blocker for required obligation. Non-required unrelated checks may be marked skipped optional evidence, but global-readiness failures are BLOCK_GLOBAL/FAIL_GLOBAL under go-skill.
+- Report blocker for required obligation. Non-required unrelated checks may be marked skipped optional evidence, but the reviewer must classify global-readiness failures as BLOCK_GLOBAL/FAIL_GLOBAL.
 
 Broken example/spec claim:
 - If a pedagogical example violates its own invariant, say so. Do not preserve a broken model as authoritative guidance; either mark it as a bug-finding example or repair the invariant/action semantics.

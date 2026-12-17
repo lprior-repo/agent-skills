@@ -2,7 +2,7 @@
 
 ## Production source excerpt
 
-Source: `/home/lewis/tmp/verus-modern-corpus/source/vstd/hash_map.rs:92-110`, cloned from `verus-lang/verus` for the local research corpus.
+Source: `source/vstd/hash_map.rs:92-110` in the `verus-lang/verus` research checkout.
 
 ```rust
 /// Returns the number of elements in the map.

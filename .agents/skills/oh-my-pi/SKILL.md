@@ -1,13 +1,24 @@
 ---
 name: oh-my-pi
-description: "Agent runtime playbook for Oh My Pi (OMP). Use proactively while doing real work to choose tools, inspect and edit code, reuse eval state, coordinate subagents, supervise commands/services, inspect artifacts, and verify UI. Applies even when the user never mentions OMP; complements domain skills. Not OpenMP or Oh My Zsh."
+description: "Operate Oh My Pi (OMP): tools, eval state, sessions, Collab, processes, artifacts, subagents, local RTX 5090/3090 Rust workers and reviews, model routing and Surplus minN floors. Not OpenMP, GPU hardware tuning or shell customization."
 ---
 
 # Oh My Pi: agent runtime playbook
 
-Use OMP to **complete the user's task**, not to teach them the runtime unless they asked. This skill is for the AI agent doing the work. Apply it when choosing or coordinating OMP capabilities during ordinary coding, research, diagnosis, or verification; the user need not mention OMP. Pair it with the relevant domain skill rather than replacing that skill.
+Use OMP to **complete the user's task**, not to teach them the runtime unless they asked. This skill is for the AI agent doing the work. Apply it when choosing or coordinating OMP capabilities during ordinary coding, research, diagnosis, or verification; the user need not mention OMP. Use the runtime only where it helps the current task.
 
 Reference baseline: OMP 18.19.0, checked 2026-11-12. The active tool schemas, permissions, user requirements, and higher-priority instructions always win. Do not assume optional features, model identities, or filesystem paths are portable between sessions.
+
+## Calling OMP from another agent
+
+When the user asks to invoke OMP or DeepSeek, inspect their other OMP sessions, or send work into them from another host agent, read [External calls and session visibility](references/external-calls-and-status.md). Use the host's command tool; OMP's `task`, `eval`, `agent://` and `xd://` are not automatically tools in that host.
+
+- Example selector: `deepseek/deepseek-flash`. Confirm the exact catalog entry and revision when identity matters; never silently substitute a different model.
+- Use a bounded fresh print/JSONL run for an authorized new task. Do not resume a session already owned by another live process.
+- For a read-only overview, run `bash scripts/omp-status.sh` from this skill directory. Treat recorded turn endings as history, not proof of current idleness.
+- Control existing sessions only through their authorized Collab control connection. `omp collab list --json` discovers hosts; an empty host list means no Collab control is available. Do not inject terminal keystrokes, edit transcripts, or restart another session to gain access.
+
+Keep one discoverable installation of this skill. A model provider in the host's catalog is not evidence that a separate desktop app or CLI is installed.
 
 ## Start here: act with minimum context
 
@@ -57,6 +68,8 @@ For a device, `read xd://NAME` obtains documentation/schema; a top-level `write`
 
 ### Delegation without wasted work
 
+For local RTX 5090/3090 Rust workers and reviews, use [local GPU dispatch](references/local-gpu.md). The 5090 requires `basalt/qwen4-35b-a3b:max`; the 3090 requires `local-3090-llama/qwen4-35b-a3b:high`. Use native tasks only. Respect reservations and pressure pauses. Stop on an unavailable route or effort mismatch; never substitute. Routing advice alone does not authorize a dispatch.
+
 - Scope inline first. Keep one small/direct job inline. Delegate only substantial independent slices or a read set that would flood context, under current policy; do not manufacture parallel work.
 - Submit independent slices in one `tasks[]` batch with shared `context`. Each item needs a self-contained `task`, meaningful `solutionSpace`, owned files, non-goals, and acceptance. Children do not inherit the conversation; supply actual requirements and artifact links.
 - Use an available specialist when appropriate. Omit `agent` for the generic default; never spell it `"agent":"task"`. Do not assume isolated checkouts or inherited kernel variables.
@@ -75,6 +88,7 @@ For a device, `read xd://NAME` obtains documentation/schema; a top-level `write`
 
 | Need | Reference |
 | --- | --- |
+| Invoke OMP/DeepSeek from another host; inspect or steer existing sessions | [External calls and session visibility](references/external-calls-and-status.md) |
 | Ready-to-adapt agent execution patterns | [Agent workflows](references/agent-workflows.md) |
 | Selectors, edit details, eval, devices, internal URIs | [Tools and data](references/tools-and-data.md) |
 | Full task JSON, exact model identity, isolation, workpools, process lifecycle | [Delegation and processes](references/delegation-and-processes.md) |
@@ -84,6 +98,14 @@ For a device, `read xd://NAME` obtains documentation/schema; a top-level `write`
 | User asks about TUI controls, sessions, restore/resume/tree/fork, or teaching | [Interactive and sessions](references/interactive-and-sessions.md) |
 
 Use direct `omp://TOPIC.md` for an identified missing detail, or `omp://` only when the topic is unknown. Live tool schemas outrank CLI summaries. A how-to request is guidance, not authorization to mutate settings or launch a billable integration.
+
+## Surplus discount floors for subagents
+
+Only for an explicit routing request. Use the active profile's provider URL and exact permitted selectors. For an authorized configuration review, check effective per-call model policy, allowlist and relevant overrides without printing credentials. A model allowlist does not enforce a discount. Check [minimum-discount routing](https://www.surplusintelligence.ai/docs/marketplace/minimum-discount-routing) and [routing controls](https://www.surplusintelligence.ai/docs/marketplace/routing-controls) if behavior is unclear.
+
+- A marketplace floor is evaluated at request time. For a 50% floor, replace `/min80/zdr/v1` with `/min50/zdr/v1`, preserving ZDR, exact selectors, credentials and unrelated settings. The strictest URL, header or key floor wins. Changing a shared URL affects interactive use too; for subagent-only changes require an approved separate route. Never silently expand model permissions or change account settings.
+- Buyer-owned priority and fallback keys can bypass the marketplace floor. If marketplace-only routing is unverified, do not promise a hard guarantee or send a billable request to test it. `omp models surplus --json` filtered to the intended selectors confirms catalog discovery, not live eligibility or realized price. With explicit permission only, use a minimal probe without project data and inspect `x-si-served-by` and authorized request records.
+- `minimum_discount_not_met` (404) and `minimum_discount_supply_cooldown` (503) mean no eligible supply now, not permission to lower the floor or fall back to full price. Respect `Retry-After` when provided. Report shared-route impact, verified scope and what remains unknown.
 
 ## Completion contract
 

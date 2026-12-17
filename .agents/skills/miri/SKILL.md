@@ -1,6 +1,6 @@
 ---
 name: miri
-description: "Miri Rust Undefined Behavior detector skill. Use when running, writing, reviewing, or triaging `cargo miri`, `MIRIFLAGS`, `cfg(miri)`, Stacked Borrows, Tree Borrows, Strict Provenance, unsafe Rust UB, raw pointers, `MaybeUninit`, invalid values, alignment, use-after-free, leaks, data races, weak-memory tests, cross-target Miri runs, Miri CI, or Miri diagnostics. Do not use as proof of whole-crate soundness or as a replacement for sanitizers, Loom/Shuttle, Kani, Flux, Verus, fuzzing, or native integration tests."
+description: "Run and diagnose cargo miri, MIRIFLAGS, Rust UB, aliasing, provenance, races and unsafe CI failures. Not a soundness proof, Loom or fuzzing."
 allowed-tools:
   - Read
   - Write

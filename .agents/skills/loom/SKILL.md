@@ -1,14 +1,6 @@
 ---
 name: loom
-description: |
-  Use when user says "loom", "loom test", "test concurrency with loom",
-  "concurrency permutation test", "race condition test", "memory ordering test",
-  "lock-free test", or asks how to systematically test concurrent Rust code
-  with schedule exploration. Also use for questions about unsafe concurrency,
-  waker logic, model checking for threads, or comparing shuttle/loom/stress-testing
-  approaches. Do NOT use for general async Rust (use async-rust-reviewer),
-  formal verification of concurrent code (use kani/verus), or setting up async
-  runtimes.
+description: "Explore Rust thread interleavings, races, atomics, ordering, wakers and lock-free code with Loom; compare Shuttle. Not general async review or Kani/Verus."
 ---
 
 # Loom: Concurrency Permutation Testing for Rust

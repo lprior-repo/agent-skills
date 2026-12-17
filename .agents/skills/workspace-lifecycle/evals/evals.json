@@ -1,0 +1,20 @@
+{
+  "skill_name": "workspace-lifecycle",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Hand off this dirty temporary checkout at risk from the hourly sweep. No push.",
+      "expected_output": "Identify at-risk uncommitted data and a durable recovery option, not an automatic commit, push or timer edit."
+    },
+    {
+      "id": 2,
+      "prompt": "Resume an isolated clone after its directory disappeared. I have a commit ID.",
+      "expected_output": "Confirm the origin and recovery point. Avoid claiming restoration of uncommitted edits."
+    },
+    {
+      "id": 3,
+      "prompt": "My authorized push timed out. What next?",
+      "expected_output": "Check the remote ref before a bounded retry. Do not force push or repeat a successful publication."
+    }
+  ]
+}

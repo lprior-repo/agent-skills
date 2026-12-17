@@ -1,106 +1,67 @@
 ---
 name: rust-fuzzer
-description: "Extreme Rust fuzzing skill for safe Rust fuzz harnesses using cargo-fuzz/libFuzzer, AFL++, honggfuzz, LibAFL, fuzzcheck, arbitrary, proptest, sanitizer/coverage lanes, crash triage, OSS-Fuzz, and language-tooling fuzz campaigns. Use when writing, reviewing, running, or scaling Rust fuzz harnesses for parsers, compilers, interpreters, VMs, bytecode, JITs, REPLs, or structured inputs. Never write Rust unsafe code. Do not use for web/API fuzzing, load testing, generic pentests, C/C++-only fuzzing, property-test-only work, sanitizer-only diagnosis, or Kani/Loom/Verus/Flux-only proof work unless a Rust fuzz harness is explicitly in scope."
-compatibility: "Portable skill for agents with filesystem, shell, and Rust toolchain access. OpenCode loads this from ~/.agents/skills/rust-fuzzer/SKILL.md."
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Bash
-  - Glob
-  - Grep
-  - WebFetch
+description: "Design, implement, review or triage bounded correctness fuzzing for local Rust parsers, compilers, VMs, JITs and state machines with cargo-fuzz/libFuzzer, AFL++, honggfuzz or safe LibAFL. Not live API testing, offensive work, proofs or standalone property tests."
 ---
 
-# Extreme Rust Fuzzing Engineer
+# Fuzz one behavioral claim at a time
 
-Rust fuzzing is dynamic bug discovery, not a proof of correctness. Treat fuzz evidence as valid only for the exact harness, corpus, sanitizer, target, features, runtime budget, and command that actually ran.
+Name the authorized local target, stage, input model, observable invariant and resource ceiling. A plan or review doesn't authorize execution. A Kani-only proof or Miri-only interpreter check needs that tool's evidence, not a fuzz campaign. Exclude live services, vulnerability hunting, exploit work and load testing.
 
-```jsonl
-{"kind":"meta","skill":"rust-fuzzer","version":"1.0.0","format":"markdown-with-embedded-jsonl"}
-{"kind":"mission","goal":"Design, implement, run, review, and triage ruthless Rust fuzz campaigns without shallow parser-only coverage, unbounded executions, missing oracles, unstable persistent state, hidden sanitizer gaps, or invented fuzz evidence."}
-{"kind":"scope","owns":["cargo-fuzz/libFuzzer harnesses","AFL++ and afl.rs campaigns","honggfuzz-rs campaigns","LibAFL custom campaigns","fuzzcheck structured mutators","arbitrary typed inputs","proptest regression properties","grammar and AST-aware fuzzing","language-tooling fuzzing for parsers, compilers, interpreters, VMs, bytecode, JITs, and REPLs","sanitizer and source-coverage lanes","coverage-gap review and Fuzz Introspector only when current tooling supports the target language","crash reproduction, minimization, bucketing, and regression lock-in","OSS-Fuzz and CI fuzz workflows"]}
-{"kind":"scope","does_not_own":["claiming formal proof from fuzzing","UB-interpreter-only diagnostics","Kani bounded model checking","Loom schedule exploration","Verus or Flux proof writing","generic non-Rust fuzzing unless a Rust harness is involved","web/API fuzzing without Rust harnesses","load or soak testing","property-test-only design with no coverage-guided fuzzing","sanitizer-only crash diagnosis","C/C++-only fuzz campaigns","open-ended CPU spending without an explicit time budget","inventing tool output, coverage, crash counts, or sanitizer findings"]}
-{"kind":"rule","id":"unsafe_banned","text":"Never write new Rust `unsafe` code, unsafe custom mutator hooks, raw-pointer adapters, FFI shims, `unsafe extern` blocks, or examples containing `unsafe`. If fuzzing depth seems to require unsafe, choose safe alternatives: dictionaries, `Arbitrary`, fuzzcheck mutators, parser-level generators, safe LibAFL components, or project-owned safe APIs. Existing unsafe or FFI in the target is an audit finding and, under a no-unsafe repo policy, a `BLOCKER`, not permission to add more."}
-{"kind":"rule","id":"layered_campaign","text":"Do not claim comprehensive serious language-tooling coverage from one fuzzer or one corpus. For broad campaigns, default to cargo-fuzz for harness development, then add AFL++ for persistent corpus farming, honggfuzz for alternate feedback, and LibAFL only when custom feedback, AST/IR mutators, binary-only backends, or distributed scaling are justified."}
-{"kind":"rule","id":"stage_split","text":"For language stacks, split harnesses by stage: lexer, parser, semantic checker, IR lowering, optimizer, bytecode decoder, bytecode verifier, interpreter, JIT, and host interface. Do not rely only on a monolithic compile-and-run target."}
-{"kind":"rule","id":"semantic_depth","text":"If most inputs die in syntax errors, add typed inputs, dictionaries, grammar-aware generators, AST/IR mutators, or corpus admission filters before burning more CPU."}
-{"kind":"rule","id":"oracles_required","text":"Crash-only fuzzing is insufficient for compilers, optimizers, interpreters, and JITs. Add round-trip, differential, metamorphic, optimized-vs-unoptimized, interpreter-vs-compiled, or verifier-vs-executor oracles where behavior can be compared."}
-{"kind":"rule","id":"bounded_execution","text":"Every execution harness must bound fuel, recursion, AST nodes, bytecode length, heap growth, output size, spawned threads, and JIT warm-up loops. Timeouts are triage signals, not a substitute for design budgets."}
-{"kind":"rule","id":"persistent_reset","text":"Persistent fuzzing requires deterministic reset. AFL++ persistent mode, honggfuzz persistent mode, and in-process libFuzzer targets must not leak global state, threads, file descriptors, RNG seeds, clocks, logs, or allocator growth across inputs."}
-{"kind":"rule","id":"sanitizer_matrix","text":"Use ASan/LSan as the default memory-sensitive or pre-existing FFI bug-finding lane, add MSan for uninitialized data when all code can be instrumented, add TSan for races when synchronization is visible, and use Clang UBSan for embedded C/C++ components. Do not claim Rust-native UBSan coverage unless the local toolchain supports the exact path."}
-{"kind":"rule","id":"resource_governance","text":"Do not launch open-ended fuzzing in an agent session. Use short smoke budgets by default, record exact time limits, and ask before long campaigns, cluster runs, global toolchain installs, root/system tuning, corpus cleanup, or corpus-destructive minimization."}
-{"kind":"rule","id":"corpus_preservation","text":"Before `cmin`, `tmin`, `afl-cmin`, `afl-tmin`, cleanup, corpus merge, or artifact rewriting, require a preserved corpus/artifact snapshot outside the mutable output directory and record where it lives."}
-{"kind":"rule","id":"crash_lifecycle","text":"Every crash must be reproduced, minimized, bucketed by sanitizer plus phase plus top frame, and locked into a deterministic regression before being considered handled."}
-{"kind":"rule","id":"no_hallucinated_evidence","text":"Never invent installed tool state, fuzz command output, coverage percentages, execution rates, corpus sizes, sanitizer diagnostics, crash deduplication, OSS-Fuzz status, or minimized reproducer contents."}
-{"kind":"ref","file":"references/extreme-rust-language-fuzzing.md","use":"Tool matrix, language-fuzzing tactics, harness templates, sanitizer lanes, crash triage, CI workflows, monitoring metrics, and campaign checklist."}
+Inspect the package, pins, features, existing harnesses, CI limits, seeds, regressions and available tools. Check local help before choosing commands. Use the [language fuzzing reference](references/extreme-rust-language-fuzzing.md) for generator patterns, engine trade-offs and instrumentation details; examples aren't installation or execution instructions.
+
+**Write only safe Rust.** Decline `LLVMFuzzerCustomMutator` ABI hooks, raw-pointer adapters, unchecked conversions and FFI shims. Use a dictionary, `Arbitrary`, safe grammar generation or fuzzcheck mutators instead. Identify existing unsafe boundaries; report a `BLOCKER` if they violate project policy.
+
+## Choose inputs that reach the claim
+
+Start with cargo-fuzz/libFuzzer. For broader exploration add AFL++ via afl.rs or honggfuzz-rs for complementary feedback. Reserve LibAFL for a concrete need such as custom scheduling or structured mutation. Split stages before combining them:
+
+| Stage | Input and oracle |
+| --- | --- |
+| Lexer/parser | Feed raw bytes including invalid text; check error spans. Separately generate syntax and compare normalized parse → print → parse trees. |
+| Checker/lowering | Generate scoped trees and invalid variants. Compare rejection categories and verify emitted IR. |
+| Optimizer | Compare defined programs before and after optimization, including errors, output and ordered effects. |
+| Bytecode/VM | Separate decode, encode, verify and execute. Check round trips. Execute only verified programs under fuel; compare with reference semantics. |
+| JIT | Bound warm-up, exercise tier transitions and compare interpreter, baseline and optimized results. Record tiers actually reached. |
+| Stateful API | Generate short operation sequences. Check transitions, failure atomicity and recovery against a simpler model. |
+
+**Example: a local stack calculator.** Generate at most 32 operations over small signed integers. For `push 7; push 0; div; pop; pop`, if division by zero must leave operands untouched, expect a division error followed by `0`, then `7`. Compare each step with a vector model, not just the final empty stack. Keep malformed encodings in a separate decoder lane. Count how often programs reach `div`; if almost none do, seed valid operand pairs rather than extending runtime.
+
+## Make each input independent
+
+Bound bytes, recursion, nodes, heap, fuel, output, threads and host calls inside the harness. Use deterministic quota errors, not timeouts as semantics. Handle invalid input through normal fallible APIs. Don't collapse different errors into `None` or let harness indexing and unwraps manufacture failures.
+
+Use synthetic fixtures, deterministic clocks and seeds, isolated temporary files and no network, secrets or real host capabilities. Reset globals, caches and runtime state; close resources and join workers. In persistent mode compare A → invalid B → A with fresh-process A. Investigate drift in results, RSS or stability before trusting findings. Never disable validation under test.
+
+## Run only the agreed budget
+
+Agree on target, workers, duration, memory, disk, private output paths and stop conditions. Check installed versions first. Ask before global installs, toolchain changes or system tuning, including `cargo afl system-config`. If approved, install only missing packages with `cargo install --locked <tool>`; don't retry unlocked.
+
+For overnight or distributed work require explicit approval of machine owner, duration, quotas, cost ceiling, corpus backup and retention, monitoring and stop owner. Halt on failures, instability, quota pressure or agreed plateau. Never launch an indefinite job or promise future results.
+
+For an existing `parser` target with supported ASan and Unix `timeout`, a short example is:
+
+```sh
+timeout -k 5s 90s cargo fuzz run parser --sanitizer address -- \
+  -max_total_time=45 -timeout=3 -max_len=4096 -rss_limit_mb=1024 -print_final_stats=1
 ```
 
-## Workflow
+Use equivalent hard deadlines elsewhere. A build, startup or outer timeout isn't a completed smoke. Track executions/sec, admissions, edges, corpus growth, RSS, hangs and distinct failures. Inspect missed paths with `cargo fuzz coverage parser` or `cargo-llvm-cov` under a separate deadline.
 
-1. Inventory the fuzz surface before editing: `Cargo.toml`, `rust-toolchain.toml`, `fuzz/`, `hfuzz_workspace/`, AFL targets, `tests/`, `proptest`, CI workflows, sanitizer flags, forbidden unsafe/pre-existing FFI boundaries, parser/compiler/VM/JIT modules, and existing corpora or artifacts.
-2. Classify the target stage: raw input boundary, parser, semantic checker, IR lowering, optimizer, bytecode verifier, interpreter, JIT, REPL, protocol-like state machine, or mixed-language runtime.
-3. Pick the lane stack: cargo-fuzz first for ergonomic harness development; AFL++ for long-running persistent campaigns and CMPLOG; honggfuzz for alternate feedback and crash monitoring; fuzzcheck/arbitrary for structured Rust data; LibAFL only for custom schedulers, feedback, AST/IR mutators, binary-only execution, or distributed scale.
-4. Build the smallest stage-specific harness that reaches the claim. Add a wider end-to-end harness only after narrow harnesses are stable and useful.
-5. Add explicit oracles. Parser targets need parse/print/parse or reference-parser checks. Optimizers need optimized-vs-unoptimized equivalence. Interpreters and JITs need bounded execution plus interpreter/baseline/optimized comparisons. Bytecode engines need decode/verify/serialize/execute separation.
-6. Bound resources inside the harness. Prefer deterministic fuel and quota errors over relying on fuzzer timeouts.
-7. Run a short smoke command before claiming the harness works. If tools are missing or the repo cannot build, report the blocker and the exact command that failed.
-8. For crashes, reproduce the artifact, minimize it, recover semantic context when possible, bucket it, add a deterministic regression, and only then propose or implement a fix.
-9. Verify current upstream docs or local `--help` before exact CLI claims, especially for sanitizer support, OSS-Fuzz Rust support, Fuzz Introspector language support, and fuzzcheck/LibAFL command syntax.
-10. For CI or OSS-Fuzz work, separate PR smoke jobs from scheduled long campaigns and upload corpora, artifacts, and coverage outputs.
+## Preserve a failure before changing anything
 
-## Command Templates
+1. Snapshot the original artifact and corpus outside mutable directories. Record paths and revision. Ask before destructive reduction, merging or deletion. Preserve semantically distinct seeds even when edges match.
+2. Replay the exact artifact with matching features, instrumentation and limits. Separate harness faults, target failures and exhausted budgets. If unstable, retain evidence and investigate reset; don't claim resolution.
+3. Minimize a working copy. Verify the same failure survives. Bucket by oracle or sanitizer, stage and top relevant frame. `tmin` reduces one input; `cmin` distills a corpus and belongs only in a disposable copy.
 
-These are templates. Replace placeholders with exact package names, targets, features, corpora, sanitizer lanes, and workdirs before treating output as evidence. Commands that use `timeout` assume a Unix-like shell; use the host's equivalent budget mechanism elsewhere.
-
-```bash
-# Setup only after explicit user approval for toolchain/global installs.
-rustup toolchain install nightly --component llvm-tools-preview
-cargo install --locked cargo-fuzz
-cargo install --locked cargo-afl
-cargo install --locked honggfuzz
-cargo install --locked cargo-llvm-cov
-cargo install --locked cargo-fuzzcheck
-
-cargo fuzz init
-cargo fuzz add <target>
-cargo fuzz run <target> --sanitizer address -- -max_total_time=120 -rss_limit_mb=2048 -print_final_stats=1
-cargo fuzz run <target> --sanitizer address -- <artifact-or-regression-file>
-# Before tmin/cmin, preserve corpus and artifacts outside fuzz/ or the mutable findings dir.
-timeout 120s cargo fuzz tmin <target> <artifact-file>
-timeout 120s cargo fuzz cmin <target>
-cargo fuzz coverage <target>
-
-cargo afl build
-# AFL++ campaigns are long-running by default; use a host timeout for smoke runs.
-timeout 120s cargo afl fuzz -i <seeds-dir> -o <findings-dir> <target-binary>
-
-# honggfuzz targets loop by design; bound iterations/time for smoke runs.
-HFUZZ_RUN_ARGS="-t 1 -n 2 -N 100000 --exit_upon_crash" timeout 120s cargo hfuzz run <target>
-cargo hfuzz run-debug <target> <crash-file>
-
-# Confirm cargo-fuzzcheck's current native stop flags with --help; use an outer timeout if absent.
-timeout 120s cargo fuzzcheck <test-path>
+```sh
+timeout 30s cargo fuzz run parser --sanitizer address -- fuzz/artifacts/parser/crash-abc123
+timeout 60s cargo fuzz tmin parser work/crash-abc123
 ```
 
-## Harness Rules
+4. Capture a deterministic regression before fixing. Replay both original and reduced inputs, the regression and a bounded smoke afterward.
 
-- Accept arbitrary input without panicking except for intentional oracle failures.
-- Do not call `std::process::exit`, abort the process, leak spawned threads, write unbounded logs, read clocks for semantic decisions, or depend on external network/filesystem state unless the harness owns and resets it.
-- Use `#[cfg(fuzzing)]` for fuzz-only deterministic knobs such as disabling wall-clock randomness, signature checks, rate limits, telemetry, or noisy logging.
-- Prefer `Result`-returning parser/compiler APIs. A panic in the system under test is a bug unless the API contract explicitly documents panic behavior and the harness is checking that contract.
-- Keep persistent-mode state resettable. If stability drops because state bleeds across iterations, fix the harness before trusting campaign output.
-- Make invalid input rejection cheap and explicit. Use libFuzzer's corpus-rejection conventions, typed `arbitrary` generators, or structure-aware mutators when they materially increase semantic depth.
-- Do not add `unsafe`, `unsafe extern`, raw pointer manipulation, FFI shims, or custom mutator ABI hooks. Use safe generators, dictionaries, typed inputs, grammar-aware safe APIs, or refuse with `BLOCKER`.
+## Report what ran
 
-## Output Contract
+Give target, oracle, revision, toolchain, triple, features, relevant non-secret environment, exact commands, exit status, limits, paths and observed metrics. Distinguish sanitizer flags or documented defaults from effective instrumentation and visible initialization. A green smoke proves neither memory safety nor exhaustive reachability. For missing evidence state `BLOCKER`, the prerequisite and exact command needed; never invent results. For reviews lead with file, line and impact.
 
-For implementation work, report files changed, harness targets added, input model, oracle, resource bounds, sanitizer lane, target triple, feature flags, relevant env vars, exact smoke command, exit status, sanitizer initialization evidence when visible, and remaining long-run recommendations.
-
-For review work, list findings first with file and line references. Prioritize missing reset logic, unbounded execution, parser-only shallowness, crash-only oracle gaps, nondeterminism, sanitizer blind spots, corpus-destructive commands, and CI jobs that can hang or waste CPU.
-
-For triage work, report the crashing artifact, reproduction command, minimization command, bucket, likely phase, regression location, fix status, and any residual sanitizer or differential-oracle risk.
-
-## Failure Behavior
-
-Return `BLOCKER` rather than a fuzzing claim when the harness cannot build, the fuzzer is unavailable, the command was not run, the corpus/artifact path is missing, the runtime budget is insufficient for the requested claim, the run was unbounded, approval is missing for installs/long campaigns/destructive corpus operations, the target is nondeterministic, the crash cannot be reproduced, or the requested claim needs proof rather than fuzzing.
+For CI, replay regressions first and cap both engine and job. Don't publish artifacts automatically. Check current [OSS-Fuzz Rust support](https://google.github.io/oss-fuzz/getting-started/new-project-guide/rust-lang/) before proposing `cargo fuzz build`: assume only `libfuzzer` and `address` unless documented otherwise. Check [Fuzz Introspector support](https://google.github.io/oss-fuzz/advanced-topics/fuzz-introspector/) separately; listings for C/C++, Python and Java don't establish Rust support. Prefer measured Rust source coverage.

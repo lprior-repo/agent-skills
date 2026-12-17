@@ -1,6 +1,6 @@
 ---
 name: verus-reviewer
-description: "Use when adversarially reviewing Verus proof artifacts, Verus verification evidence, proof-to-Rust mappings, verifier logs, trusted-boundary ledgers, proof PRs, or claims that Rust behavior is proved by Verus. Trigger for review/evidence/audit requests involving external_body, assume/admit, cargo verus, vstd lemmas, loop invariants, quantifier triggers, proof laundering, and source/proof parity. For writing or repairing Verus proofs, use verus instead."
+description: "Adversarially audit Verus proof evidence, source mappings, vacuity, external_body, assume/admit and trusted boundaries. Not proof authoring."
 allowed-tools:
   - Read
   - Grep

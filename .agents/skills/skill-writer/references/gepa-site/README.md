@@ -15,7 +15,8 @@ https://gepa-ai.github.io/gepa/
 Scrape command used on 2026-06-03:
 
 ```bash
-mkdir -p "/home/lewis/.agents/skills/skill-writer/references/gepa-site" && rtk wget --mirror --page-requisites --adjust-extension --convert-links --no-parent --domains=gepa-ai.github.io --wait=0.2 --directory-prefix="/home/lewis/.agents/skills/skill-writer/references/gepa-site" "https://gepa-ai.github.io/gepa/"
+# From the skill-writer directory
+wget --mirror --page-requisites --adjust-extension --convert-links --no-parent --domains=gepa-ai.github.io --wait=0.2 --directory-prefix=references/gepa-site "https://gepa-ai.github.io/gepa/"
 ```
 
 Scope:

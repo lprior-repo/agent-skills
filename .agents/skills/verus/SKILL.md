@@ -1,6 +1,6 @@
 ---
 name: verus
-description: "Verus proof-engineering skill for writing, repairing, and diagnosing Verus specs, proofs, loop invariants, triggers, ghost/exec separation, trusted boundaries, verifier diagnostics, cargo-verus evidence, vstd lemma lookup, and Rust proof obligations. Use for Verus implementation or verifier repair. Review-only proof/evidence audits belong to verus-reviewer."
+description: "Write, run or repair Verus Rust proofs, specs, invariants, triggers, ghost/exec boundaries, vstd and cargo-verus failures. For audit only use verus-reviewer."
 allowed-tools:
   - Read
   - Write
@@ -35,7 +35,7 @@ Verus is not Rust plus annotations. It is a verifier-backed three-mode language:
 {"kind":"rule","id":"proof_only_ai_patch","text":"For AI-generated proof work, executable code, signatures, specs, requires/ensures/recommends, invariants, decreases, trusted modules, TCB ledgers, axioms, and external bodies are immutable unless a human explicitly approves the delta. Default mutable regions are proof blocks, lemmas, assertions, loop invariants, and trigger hints."}
 {"kind":"rule","id":"intactness_before_success","text":"Verifier pass is only PASS. Acceptable proof output also requires intact exec/spec/TCB regions. Production-usable output additionally requires no new trust markers and full repo CI. Upstream-grade requires maintainer/domain-owner review."}
 {"kind":"rule","id":"no_hallucinated_evidence","text":"Never invent verifier output, proof names, command success, warning status, file paths, lemma names, or tool availability."}
-{"kind":"rule","id":"pipeline_boundary","text":"In the broader Rust proof stack, Verus is default for Rust-local pure/core logic. Kani/fuzz/Loom/etc. are risk-selected companions; reviewer approval belongs to proof-reviewer or verus-reviewer."}
+{"kind":"rule","id":"pipeline_boundary","text":"In the broader Rust proof stack, Verus is default for Rust-local pure/core logic. Kani/fuzz/Loom/etc. are risk-selected companions; independent Verus review belongs to verus-reviewer."}
 {"kind":"ref","file":"references/verus-patterns.md","use":"Mode rules, proof idioms, anti-patterns, and failure signatures."}
 {"kind":"ref","file":"references/verus-harness.md","use":"Verifier-in-the-loop commands, diagnostics, trust audit, and acceptance gates."}
 {"kind":"ref","file":"references/verus-code-parity.md","use":"Proof-to-production mapping and verification laundering checks."}

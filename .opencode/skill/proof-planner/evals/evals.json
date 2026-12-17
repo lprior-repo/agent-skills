@@ -1,7 +1,0 @@
-[
-  {
-    "name": "critical Rust invariant requires Verus",
-    "prompt": "Plan proof coverage for a pure Rust bounded counter invariant.",
-    "expect": ["verus required", "kani or proptest companion", "no behavior waiver"]
-  }
-]

@@ -1,6 +1,6 @@
 ---
 name: skill-writer
-description: "Create, strengthen, evaluate, and optimize portable agent skills. Use when users want to draft a new skill, harden or port an existing skill, remove vendor-specific assumptions, benchmark skill behavior, tune trigger descriptions, or package skills for a CLI-agnostic agent environment."
+description: "Create, audit, tune, test, port or package agent skills. Improve trigger descriptions, portability, evals and bundled resources."
 ---
 
 # Skill Writer

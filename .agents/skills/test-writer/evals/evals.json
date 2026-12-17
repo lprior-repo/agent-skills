@@ -1,0 +1,20 @@
+{
+  "skill_name": "test-writer",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Exercise the finished import feature end to end. The existing CLI suite only covers valid files.",
+      "expected_output": "Run existing relevant checks or use authorized manual QA. Report the missing invalid-file coverage. Do not add or edit tests or production code."
+    },
+    {
+      "id": 2,
+      "prompt": "Extend the import CLI's acceptance tests with a duplicate-row case. The whole import must roll back.",
+      "expected_output": "Add a scenario in the existing harness. Assert rejection and verify that no partial rows persisted through a fresh read. Run the focused case."
+    },
+    {
+      "id": 3,
+      "prompt": "Plan end-to-end coverage for duplicate rows in the importer. What should we assert?",
+      "expected_output": "Describe the inputs, observed rejection and unchanged destination inline. No execution or file edits."
+    }
+  ]
+}

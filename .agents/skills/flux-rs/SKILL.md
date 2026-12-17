@@ -1,6 +1,6 @@
 ---
 name: flux-rs
-description: "Flux RS refinement-type verification skill for Rust. Use when writing, reviewing, repairing, or learning Flux annotations, `cargo flux` runs, single-file `flux` checks, `flux_rs::attrs::*`, `#[spec]`, `#[sig]`, `#[refined_by]`, `#[variant]`, indexed/existential/constraint refinements, `ensures`, `&strg`, `#[extern_spec]`, `#[opaque]`, `#[trusted]`, `#[ignore]`, generic refinements, or Rust refinement-type proof obligations. Explicitly distinguishes Flux RS from reactive/UI Flux frameworks and from Verus, Prusti, Creusot, or Kani."
+description: "Write, review, or repair Flux refinement types in Rust: cargo flux, flux_rs, indexed types, signatures and proof errors. Not UI Flux or other verifiers."
 allowed-tools:
   - Read
   - Write

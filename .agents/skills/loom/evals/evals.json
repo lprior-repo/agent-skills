@@ -86,7 +86,7 @@
       "should_trigger": false,
       "expectations": [
         "Explains this is not a Loom question",
-        "Directs to tokio documentation or async-rust-reviewer skill"
+        "Directs to Tokio documentation or explains async cancellation and runtime ownership instead of assuming a thread-only model"
       ]
     },
     {
