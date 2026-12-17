@@ -28,4 +28,6 @@ Resolve the absolute script path before switching home. An isolated HOME redirec
 
 Keep mutation runs separately authorized and bounded. `mutate` requires a fresh cargo-mutants report. A missing, empty, timed-out, unviable or unknown result is **unverified**, not evidence that every mutant was caught. A completed campaign with survivors fails and saves the scope for replay. Inspect the scope before replay: it reruns the campaign, not just one assertion. Do not treat a runner verdict as independent review or a release decision.
 
+Both `validate` and `lineage-replay` clear the previous validation result before running checks. An interrupted or inconclusive replay blocks `approve` and `merge` until all locked checks pass again. These commands change only the local task record; they do not approve or merge a pull request.
+
 For a requested tracker handoff, report the reproducer, expected vs observed result and affected revision. Filing it requires its own explicit authorization.

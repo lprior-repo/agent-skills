@@ -46,3 +46,28 @@ REPORT='{"outcomes":[{"scenario":"Baseline","summary":"Success"},{"summary":"Cau
 rq validate regression | grep '1/1 passed'
 rq lineage-replay regression
 rq mutate regression . | grep '1 caught, 0 missed'
+rq gen-end regression --survivors_this_gen 2
+rq coder-submit regression qa
+
+blocked() {
+  if rq "$1" regression >log 2>&1; then echo "Stale PASS allowed $1"; exit 1; fi
+  grep -q 'current validation PASS required' log || { cat log; exit 1; }
+}
+rq task-add-check regression 'test -f Cargo.toml'
+blocked approve
+for gate in approve merge; do
+  for replay in validate lineage-replay; do
+    rq validate regression | grep '2/2 passed'
+    if REPORT=absent rq "$replay" regression >log 2>&1; then exit 1; fi
+    grep -q UNVERIFIED log
+    blocked "$gate"
+    rq validate regression | grep '2/2 passed'
+    rm Cargo.toml
+    if rq "$replay" regression >log 2>&1; then exit 1; fi
+    touch Cargo.toml
+    blocked "$gate"
+  done
+  rq validate regression | grep '2/2 passed'
+  rq "$gate" regression
+done
+rq export-json regression | jq -e '.status == "MERGED"'

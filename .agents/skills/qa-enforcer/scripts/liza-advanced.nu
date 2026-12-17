@@ -79,8 +79,13 @@ def assert-can-review [task: record] {
   if $task.status != "READY_FOR_REVIEW" {
     error make {msg: $"GATE BLOCKED assert-can-review: status is '($task.status)', expected 'READY_FOR_REVIEW'"}
   }
-  if $task.validation_results == null {
-    error make {msg: "GATE BLOCKED assert-can-review: no validation results exist"}
+}
+
+def assert-current-pass [task: record] {
+  let result = $task.validation_results?
+  let count = ($task.done_when | length)
+  if $count == 0 or $result == null or $result.all_pass? != true or $result.total? != $count or $result.passed? != $count {
+    error make {msg: "GATE BLOCKED: current validation PASS required for every locked check"}
   }
 }
 
@@ -91,6 +96,7 @@ def assert-can-merge [task: record] {
   if $task.review_decision != "APPROVED" {
     error make {msg: $"GATE BLOCKED assert-can-merge: review decision is '($task.review_decision)', expected 'APPROVED'"}
   }
+  assert-current-pass $task
 }
 
 def assert-no-test-weakening [changed_files: list<string>] {
@@ -924,12 +930,35 @@ def "main coder-submit" [
   print $"Task '($task_id)' submitted for review [sha=($sha)]"
 }
 
+# An exception or interrupted process must not leave the previous PASS usable.
+def begin-replay [task_id: string] {
+  let bb = load-blackboard
+  let task = (get-task $bb $task_id | upsert validation_results null)
+  save-blackboard (set-task $bb $task_id $task)
+  $task
+}
+
+def finish-replay [task_id: string, checks: list, passed: int, failures: list] {
+  let bb = load-blackboard
+  let task = get-task $bb $task_id
+  if $task.done_when != $checks {
+    error make {msg: "UNVERIFIED: locked checks changed during replay"}
+  }
+  let result = {
+    all_pass: ($passed == ($checks | length))
+    passed: $passed
+    total: ($checks | length)
+    failed: $failures
+    validated_at: (now-timestamp)
+  }
+  save-blackboard (set-task $bb $task_id ($task | upsert validation_results $result))
+}
+
 # Validate — run ALL done_when checks (THE RATCHET)
 # This is the core evolutionary mechanism. Every survivor becomes a permanent check.
 # Exit code comparison only. No AI judgment.
 def "main validate" [task_id: string] {
-  let bb = load-blackboard
-  let task = get-task $bb $task_id
+  let task = begin-replay $task_id
   let checks = $task.done_when
 
   if ($checks | length) == 0 {
@@ -968,18 +997,7 @@ def "main validate" [task_id: string] {
   print ""
   print $"Results: ($pass_count)/($checks | length) passed"
 
-  # Store validation results (deterministic)
-  let bb2 = load-blackboard
-  let task3 = (get-task $bb2 $task_id
-    | upsert validation_results {
-        all_pass: $all_pass
-        passed: $pass_count
-        total: ($checks | length)
-        failed: $failed_list
-        validated_at: (now-timestamp)
-      })
-  let bb3 = set-task $bb2 $task_id $task3
-  save-blackboard $bb3
+  finish-replay $task_id $checks $pass_count $failed_list
 
   if $all_pass {
     print "ALL CHECKS PASS — ratchet holds"
@@ -999,10 +1017,7 @@ def "main approve" [task_id: string] {
   let bb = load-blackboard
   let task = get-task $bb $task_id
   assert-can-review $task
-
-  if not $task.validation_results.all_pass {
-    error make {msg: "Cannot approve: validation has failures — ratchet broken"}
-  }
+  assert-current-pass $task
 
   let task2 = ($task | upsert status "APPROVED" | upsert review_decision "APPROVED")
   let bb2 = set-task $bb $task_id $task2
@@ -1357,8 +1372,7 @@ def "main carnage" [task_id: string] {
 # Lineage replay — run ALL done_when checks and report which generation each came from
 # This is the DRQ "defeat ALL predecessors" mechanism
 def "main lineage-replay" [task_id: string] {
-  let bb = load-blackboard
-  let task = get-task $bb $task_id
+  let task = begin-replay $task_id
   let checks = $task.done_when
 
   if ($checks | length) == 0 {
@@ -1413,7 +1427,9 @@ def "main lineage-replay" [task_id: string] {
   print $"TOTAL: ($total_pass)/($total_pass + $total_fail) predecessors defeated"
   if $total_fail > 0 {
     print $"LINEAGE BROKEN: ($total_fail) predecessors still standing — code must evolve further"
+    exit 1
   } else {
+    finish-replay $task_id $checks $total_pass []
     print "LINEAGE INTACT: All predecessors defeated — the current code survives"
   }
   print ""
